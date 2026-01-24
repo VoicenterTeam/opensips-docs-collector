@@ -1,0 +1,46 @@
+{
+  "name": "opensips-docs-collector",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "collect:3.6": "node dist/index.js collect -v 3.6",
+    "test": "jest"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^25.0.10",
+    "@types/turndown": "^5.0.6",
+    "eslint": "^8.57.1",
+    "eslint-config-airbnb-base": "^15.0.0",
+    "jest": "^30.2.0",
+    "nock": "^14.0.10",
+    "prettier": "^3.8.1",
+    "ts-jest": "^29.4.6",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^3.0.23",
+    "@ai-sdk/google": "^3.0.13",
+    "@ai-sdk/openai": "^3.0.18",
+    "@mastra/core": "^1.0.4",
+    "ai": "^6.0.49",
+    "chalk": "^5.6.2",
+    "cheerio": "^1.2.0",
+    "commander": "^14.0.2",
+    "dotenv": "^17.2.3",
+    "ora": "^9.1.0",
+    "p-limit": "^7.2.0",
+    "turndown": "^7.2.2",
+    "zod": "^3.25.76"
+  }
+}
