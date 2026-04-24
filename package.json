@@ -10,7 +10,9 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
+    "b2b_entities:3.6": "node dist/index.js collect-module -v 3.6 -m b2b_entities",
     "collect:3.6": "node dist/index.js collect -v 3.6",
+    "collect:3.4": "node dist/index.js collect -v 3.4",
     "test": "jest"
   },
   "keywords": [],
@@ -30,6 +32,7 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.23",
+    "@ai-sdk/cerebras": "^2.0.34",
     "@ai-sdk/google": "^3.0.13",
     "@ai-sdk/openai": "^3.0.18",
     "@mastra/core": "^1.0.4",
@@ -41,6 +44,7 @@
     "ora": "^9.1.0",
     "p-limit": "^7.2.0",
     "turndown": "^7.2.2",
-    "zod": "^3.25.76"
+    "zod": "^3.25.76",
+    "zod-to-json-schema": "^3.25.1"
   }
 }
