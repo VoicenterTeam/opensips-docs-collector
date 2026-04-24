@@ -1,5 +1,6 @@
 export * from './base.schema.js';
 export * from './modules.schema.js';
+export * from './module-sections.schema.js';
 export * from './guides.schema.js';
 export * from './collection-state.schema.js';
 export * from './consolidated.schema.js';

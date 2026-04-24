@@ -69,7 +69,30 @@ export class FileService {
   }
 
   /**
-   * @description Reads and parses a JSON document from disk.
+   * @description Writes a markdown debug file for LLM input inspection.
+   * Saves the converted markdown content that will be (or was) sent to the LLM,
+   * so you can inspect what the model actually sees without decoding logs.
+   * Files land at: {outputDir}/{version}/md/{category}/{filename}.md
+   * @param {string} version - OpenSIPS version (e.g., "3.6").
+   * @param {'modules' | 'core' | 'guides'} category - Output category.
+   * @param {string} filename - Output file name without extension.
+   * @param {string} markdown - Cleaned markdown content to write.
+   * @returns {Promise<string>} Absolute file path of the written markdown.
+   */
+  async writeMarkdownDebug(
+    version: string,
+    category: 'modules' | 'core' | 'guides',
+    filename: string,
+    markdown: string
+  ): Promise<string> {
+    const mdDir = path.join(this.outputDir, version, 'md', category);
+    await this.ensureDir(mdDir);
+    const filePath = path.join(mdDir, `${filename}.md`);
+    await fs.writeFile(filePath, markdown, 'utf-8');
+    return filePath;
+  }
+
+  /**
    * @param {string} filePath - Absolute path to the JSON file.
    * @returns {Promise<unknown>} Parsed JSON data.
    */

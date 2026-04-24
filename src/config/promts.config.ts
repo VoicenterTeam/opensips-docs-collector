@@ -36,6 +36,304 @@ Focus on:
 CONTENT:
 {content_markdown}`,
   },
+
+  // ============================================================================
+  // Module Section Prompts (for section-based extraction)
+  // ============================================================================
+
+  module_overview: {
+    system: BASE_SYSTEM_PROMPT,
+    user: `Extract ONLY the overview and dependencies from this OpenSIPS module page.
+
+VERSION: {version}
+URL: {url}
+MODULE NAME: {module_name}
+
+Extract:
+- Module name (exact as shown in documentation)
+- Overview/synopsis text (the introductory description)
+- How it works description (if present, explains the module's operation)
+- Required dependencies (modules, libraries, applications needed)
+- Optional dependencies (nice-to-have dependencies)
+
+IGNORE all other sections (parameters, functions, MI commands, statistics, events, examples).
+
+CONTENT:
+{content_markdown}`,
+  },
+
+  module_parameters: {
+    system: BASE_SYSTEM_PROMPT,
+    user: `Extract ONLY the exported parameters from this OpenSIPS module page.
+
+VERSION: {version}
+URL: {url}
+MODULE NAME: {module_name}
+
+For each parameter extract:
+- Name (exact parameter name)
+- Type (integer, string, etc.)
+- Default value (if specified)
+- Description (full text)
+- Possible values (if enumerated)
+- Valid range (min/max if specified)
+- Scope (global, per-dialog, etc.)
+- Example value and example code (modparam usage)
+- Notes (any additional information)
+
+IGNORE all other sections (overview, functions, MI commands, etc.).
+
+CONTENT:
+{content_markdown}`,
+  },
+
+  module_functions: {
+    system: BASE_SYSTEM_PROMPT,
+    user: `Extract ONLY the exported functions from this OpenSIPS module page.
+
+VERSION: {version}
+URL: {url}
+MODULE NAME: {module_name}
+
+For each function extract:
+- Name (function name)
+- Signature (full signature with parameters)
+- Parameters (name, type, required, default, description, valid_values)
+- Return type and return values (value and condition pairs)
+- Description (full text)
+- Usage context (which routes: REQUEST_ROUTE, FAILURE_ROUTE, etc.)
+- Examples (language, code, description, context)
+- Related functions (if mentioned)
+- Deprecated flag (if marked as deprecated)
+
+IGNORE all other sections (overview, parameters, MI commands, etc.).
+
+CONTENT:
+{content_markdown}`,
+  },
+
+  module_mi: {
+    system: BASE_SYSTEM_PROMPT,
+    user: `Extract ONLY the MI (Management Interface) commands from this OpenSIPS module page.
+
+VERSION: {version}
+URL: {url}
+MODULE NAME: {module_name}
+
+For each MI command extract:
+- Name (command name)
+- Parameters (name, type, required, description)
+- Return value (type, description, structure if complex)
+- Description (full text)
+- Examples (language, code, description)
+
+If no MI commands are documented, return an empty array for exported_mi_functions.
+
+IGNORE all other sections (overview, parameters, functions, etc.).
+
+CONTENT:
+{content_markdown}`,
+  },
+
+  module_statistics: {
+    system: BASE_SYSTEM_PROMPT,
+    user: `Extract ONLY the statistics from this OpenSIPS module page.
+
+VERSION: {version}
+URL: {url}
+MODULE NAME: {module_name}
+
+For each statistic extract:
+- Name (statistic name)
+- Type (counter, gauge, histogram, or other)
+- Description (what it measures)
+- Access methods (how to read it)
+- Reset method (how to reset it, if applicable)
+
+If no statistics are documented, return an empty array for exported_statistics.
+
+IGNORE all other sections (overview, parameters, functions, MI commands, etc.).
+
+CONTENT:
+{content_markdown}`,
+  },
+
+  module_events: {
+    system: BASE_SYSTEM_PROMPT,
+    user: `Extract ONLY the events from this OpenSIPS module page.
+
+VERSION: {version}
+URL: {url}
+MODULE NAME: {module_name}
+
+For each event extract:
+- Name (event name)
+- Description (when it's triggered)
+- Parameters (name, type, description for each event parameter)
+- Subscribe method (how to subscribe to this event)
+- Examples (if provided)
+
+If no events are documented, return an empty array for exported_events.
+
+IGNORE all other sections (overview, parameters, functions, MI commands, etc.).
+
+CONTENT:
+{content_markdown}`,
+  },
+
+  module_pvars: {
+    system: BASE_SYSTEM_PROMPT,
+    user: `Extract ONLY the pseudo-variables from this OpenSIPS module page.
+
+VERSION: {version}
+URL: {url}
+MODULE NAME: {module_name}
+
+For each pseudo-variable extract:
+- Name (variable name including $ prefix)
+- Type (data type)
+- Readable (true/false)
+- Writable (true/false)
+- Scope (request, reply, transaction, dialog, etc.)
+- Description (full text)
+- Possible values (if enumerated)
+
+If no pseudo-variables are documented, return an empty array for exported_pseudo_variables.
+
+IGNORE all other sections (overview, parameters, functions, etc.).
+
+CONTENT:
+{content_markdown}`,
+  },
+
+  module_examples: {
+    system: BASE_SYSTEM_PROMPT,
+    user: `Extract ONLY the configuration examples from this OpenSIPS module page.
+
+VERSION: {version}
+URL: {url}
+MODULE NAME: {module_name}
+
+For each configuration example extract:
+- Title (example name/title)
+- Description (what the example demonstrates)
+- Code (the full configuration code, preserved exactly)
+- Explanation (any explanation provided after the code)
+
+Look for sections titled "Example", "Configuration Example", "Sample Configuration", or similar.
+
+If no configuration examples are documented, return an empty array for configuration_examples.
+
+IGNORE all other sections (overview, parameters, functions, etc.).
+
+CONTENT:
+{content_markdown}`,
+  },
+
+  // ============================================================================
+  // Batched Extraction Prompts (for large sections)
+  // ============================================================================
+
+  module_parameters_discovery: {
+    system: `You are an expert OpenSIPS documentation parser. Your task is to identify and list ALL parameter names from the documentation.
+
+Key Rules:
+1. Extract ONLY parameter names, not their details.
+2. Return names in the order they appear in the documentation.
+3. Parameter names are typically found under "Exported Parameters" section.
+4. Each parameter usually has its own subsection heading.
+5. Do not include descriptions, types, or any other details.`,
+    user: `List ALL parameter names from this OpenSIPS module documentation.
+
+MODULE NAME: {module_name}
+
+Return ONLY an array of parameter name strings, in the order they appear.
+Do NOT extract parameter details - just the names.
+
+Look for the "Exported Parameters" section and list each parameter name.
+
+CONTENT:
+{content_markdown}`,
+  },
+
+  module_parameters_batch: {
+    system: BASE_SYSTEM_PROMPT,
+    user: `Extract ONLY the following specific parameters from this OpenSIPS module page.
+
+VERSION: {version}
+URL: {url}
+MODULE NAME: {module_name}
+
+IMPORTANT: Extract ONLY these parameters: {parameter_names}
+Ignore ALL other parameters in the documentation.
+
+For each of the listed parameters, extract:
+- Name (exact parameter name)
+- Type (integer, string, etc.)
+- Default value (if specified)
+- Description (full text)
+- Possible values (if enumerated)
+- Valid range (min/max if specified)
+- Scope (global, per-dialog, etc.)
+- Example value and example code (modparam usage)
+- Notes (any additional information)
+
+Return ONLY the parameters listed above. Do not include any other parameters.
+
+CONTENT:
+{content_markdown}`,
+  },
+
+  module_functions_discovery: {
+    system: `You are an expert OpenSIPS documentation parser. Your task is to identify and list ALL function names from the documentation.
+
+Key Rules:
+1. Extract ONLY function names, not their details.
+2. Return names in the order they appear in the documentation.
+3. Function names are typically found under "Exported Functions" section.
+4. Each function usually has its own subsection heading.
+5. Do not include signatures, parameters, or any other details.`,
+    user: `List ALL function names from this OpenSIPS module documentation.
+
+MODULE NAME: {module_name}
+
+Return ONLY an array of function name strings, in the order they appear.
+Do NOT extract function details - just the names.
+
+Look for the "Exported Functions" section and list each function name.
+
+CONTENT:
+{content_markdown}`,
+  },
+
+  module_functions_batch: {
+    system: BASE_SYSTEM_PROMPT,
+    user: `Extract ONLY the following specific functions from this OpenSIPS module page.
+
+VERSION: {version}
+URL: {url}
+MODULE NAME: {module_name}
+
+IMPORTANT: Extract ONLY these functions: {function_names}
+Ignore ALL other functions in the documentation.
+
+For each of the listed functions, extract:
+- Name (function name)
+- Signature (full signature with parameters)
+- Parameters (name, type, required, default, description, valid_values)
+- Return type and return values (value and condition pairs)
+- Description (full text)
+- Usage context (which routes: REQUEST_ROUTE, FAILURE_ROUTE, etc.)
+- Examples (language, code, description, context)
+- Related functions (if mentioned)
+- Deprecated flag (if marked as deprecated)
+
+Return ONLY the functions listed above. Do not include any other functions.
+
+CONTENT:
+{content_markdown}`,
+  },
+
   core_variable: {
     system: BASE_SYSTEM_PROMPT,
     user: `Extract all core variables (pseudo-variables) from this documentation page.

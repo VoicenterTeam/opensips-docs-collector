@@ -17,6 +17,12 @@ export const writeJsonTool = createTool({
     filePath: z.string(),
   }),
   execute: async (context) => {
+    console.info('[tool:write-json] start', {
+      version: context.version,
+      category: context.category,
+      filename: context.filename,
+      schemaType: context.schemaType,
+    });
     // Dynamically get the schema
     const schema = (schemas as any)[context.schemaType];
     if (!schema) {
@@ -31,6 +37,7 @@ export const writeJsonTool = createTool({
       schema
     );
 
+    console.info('[tool:write-json] done', { filePath });
     return { filePath };
   },
 });

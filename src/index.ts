@@ -1,3 +1,6 @@
+// Load environment variables FIRST (must be before any service imports)
+import 'dotenv/config';
+
 import { Command } from 'commander';
 import ora from 'ora';
 import chalk from 'chalk';
@@ -35,6 +38,7 @@ type ListOptions = Record<string, never>;
 type CollectModuleOptions = {
   version: string;
   module: string;
+  provider?: LLMProviderType;
 };
 
 type ModuleItem = CollectionState['phases']['modules']['items'][string];
@@ -187,12 +191,21 @@ async function handleCollect(options: CollectOptions): Promise<void> {
 
     const coreRuns = coreEntries.map(async ({ workflow, docType }) => {
       if (!options.fresh && stateService.isItemCompleted('core', docType)) {
+        console.info(`[core:${docType}] skipped (already completed)`);
         return null;
       }
 
       const url = buildCoreUrl(docType, options.version);
       const run = await workflow.createRun();
-      return run.start({ inputData: { version: options.version, url } });
+      console.info(`[core:${docType}] run:start`, { url });
+      try {
+        const result = await run.start({ inputData: { version: options.version, url } });
+        console.info(`[core:${docType}] run:done`);
+        return result;
+      } catch (error) {
+        console.error(`[core:${docType}] run:failed`, error);
+        throw error;
+      }
     });
     await Promise.all(coreRuns);
     spinner.succeed('Core Extraction Completed');
@@ -313,7 +326,12 @@ async function handleList(): Promise<void> {
 async function handleCollectModule(options: CollectModuleOptions): Promise<void> {
   assertValidVersion(options.version);
 
-  const spinner = ora(`Collecting module ${options.module}...`).start();
+  // Apply provider override if specified
+  if (options.provider) {
+    llmProvider.setProvider(options.provider);
+  }
+
+  const spinner = ora(`Collecting module ${options.module} (section-based)...`).start();
   try {
     await stateService.init(options.version);
     const url = buildModuleUrl(options.version, options.module);
@@ -374,6 +392,7 @@ program
   .description('Collect a single module (dev utility)')
   .requiredOption('-v, --version <version>', 'OpenSIPS version')
   .requiredOption('-m, --module <name>', 'Module name (e.g., dialog)')
+  .option('-p, --provider <provider>', 'Override LLM provider (google, openai, anthropic)')
   .action(handleCollectModule);
 
 program.parse();

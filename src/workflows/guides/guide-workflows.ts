@@ -18,7 +18,9 @@ function createGuideWorkflow(
     inputSchema: z.object({ url: z.string(), version: z.string() }),
     outputSchema: z.object({ html: z.string(), version: z.string(), url: z.string() }),
     execute: async ({ inputData }) => {
+      console.info(`[guide:${guideType}] fetch:start`, { url: inputData.url });
       const res = await fetchHtmlTool.execute!({ url: inputData.url }, {} as any) as any;
+      console.info(`[guide:${guideType}] fetch:done`, { htmlLength: res?.html?.length ?? 0 });
       return { html: res.html, version: inputData.version, url: inputData.url } as any;
     },
   }) as any;
@@ -28,6 +30,11 @@ function createGuideWorkflow(
     inputSchema: z.object({ html: z.string(), version: z.string(), url: z.string() }),
     outputSchema: z.object({ data: z.any(), version: z.string() }),
     execute: async ({ inputData }) => {
+      console.info(`[guide:${guideType}] extract:start`, {
+        version: inputData.version,
+        url: inputData.url,
+        htmlLength: inputData.html.length,
+      });
       const template = PROMPT_TEMPLATES[promptKey];
       const res = await extractWithLlmTool.execute!({
         html: inputData.html,
@@ -39,6 +46,7 @@ function createGuideWorkflow(
         },
         systemPrompt: template.system,
       }, {} as any) as any;
+      console.info(`[guide:${guideType}] extract:done`);
       return { data: res.data, version: inputData.version } as any;
     },
   }) as any;
@@ -48,6 +56,7 @@ function createGuideWorkflow(
     inputSchema: z.object({ data: z.any(), version: z.string() }),
     outputSchema: z.object({ data: z.any(), version: z.string() }),
     execute: async ({ inputData }) => {
+      console.info(`[guide:${guideType}] validate:start`);
       const res = await validateSchemaTool.execute!({
         data: inputData.data,
         schemaType: 'GuideDocumentSchema',
@@ -55,6 +64,7 @@ function createGuideWorkflow(
       if (!res.valid) {
         throw new Error(`Validation failed for guide ${guideType}: ${JSON.stringify(res.errors)}`) as any;
       }
+      console.info(`[guide:${guideType}] validate:done`);
       return { data: inputData.data, version: inputData.version } as any;
     },
   }) as any;
@@ -64,6 +74,7 @@ function createGuideWorkflow(
     inputSchema: z.object({ data: z.any(), version: z.string() }),
     outputSchema: z.object({ filePath: z.string() }),
     execute: async ({ inputData }) => {
+      console.info(`[guide:${guideType}] write:start`);
       const res = await writeJsonTool.execute!({
         version: inputData.version,
         category: 'guides',
@@ -71,6 +82,7 @@ function createGuideWorkflow(
         data: inputData.data,
         schemaType: 'GuideDocumentSchema',
       }, {} as any) as any;
+      console.info(`[guide:${guideType}] write:done`, { filePath: res.filePath });
       return { filePath: res.filePath } as any;
     },
   }) as any;
@@ -80,12 +92,14 @@ function createGuideWorkflow(
     inputSchema: z.object({ filePath: z.string() }),
     outputSchema: z.object({ success: z.boolean() }),
     execute: async ({ inputData }) => {
+      console.info(`[guide:${guideType}] state:update:start`, { filePath: inputData.filePath });
       await updateStateTool.execute!({
         phase: 'guides',
         action: 'markCompleted',
         itemKey: guideType,
         filePath: inputData.filePath,
       }, {} as any) as any;
+      console.info(`[guide:${guideType}] state:update:done`);
       return { success: true } as any;
     },
   }) as any;

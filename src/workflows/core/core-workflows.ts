@@ -20,7 +20,14 @@ export function createCoreWorkflow(
     inputSchema: z.object({ url: z.string(), version: z.string() }),
     outputSchema: z.object({ html: z.string(), version: z.string(), url: z.string() }),
     execute: async ({ inputData }) => {
+      console.info(`[core:${docType}] fetch:start`, {
+        url: inputData.url,
+        version: inputData.version,
+      });
       const res = await fetchHtmlTool.execute!({ url: inputData.url }, {} as any) as any;
+      console.info(`[core:${docType}] fetch:done`, {
+        htmlLength: res?.html?.length ?? 0,
+      });
       return { html: res.html, version: inputData.version, url: inputData.url } as any;
     },
   }) as any;
@@ -30,6 +37,11 @@ export function createCoreWorkflow(
     inputSchema: z.object({ html: z.string(), version: z.string(), url: z.string() }),
     outputSchema: z.object({ data: z.any(), version: z.string() }),
     execute: async ({ inputData }) => {
+      console.info(`[core:${docType}] extract:start`, {
+        version: inputData.version,
+        url: inputData.url,
+        htmlLength: inputData.html.length,
+      });
       const template = PROMPT_TEMPLATES[promptKey];
       const res = await extractWithLlmTool.execute!({
         html: inputData.html,
@@ -41,6 +53,7 @@ export function createCoreWorkflow(
         },
         systemPrompt: template.system,
       }, {} as any) as any;
+      console.info(`[core:${docType}] extract:done`);
       return { data: res.data, version: inputData.version } as any;
     },
   }) as any;
@@ -50,6 +63,7 @@ export function createCoreWorkflow(
     inputSchema: z.object({ data: z.any(), version: z.string() }),
     outputSchema: z.object({ data: z.any(), version: z.string() }),
     execute: async ({ inputData }) => {
+      console.info(`[core:${docType}] validate:start`);
       const res = await validateSchemaTool.execute!({
         data: inputData.data,
         schemaType,
@@ -57,6 +71,7 @@ export function createCoreWorkflow(
       if (!res.valid) {
         throw new Error(`Validation failed for ${docType}: ${JSON.stringify(res.errors)}`) as any;
       }
+      console.info(`[core:${docType}] validate:done`);
       return { data: inputData.data, version: inputData.version } as any;
     },
   }) as any;
@@ -66,6 +81,7 @@ export function createCoreWorkflow(
     inputSchema: z.object({ data: z.any(), version: z.string() }),
     outputSchema: z.object({ filePath: z.string() }),
     execute: async ({ inputData }) => {
+      console.info(`[core:${docType}] write:start`);
       const res = await writeJsonTool.execute!({
         version: inputData.version,
         category: 'core',
@@ -73,6 +89,7 @@ export function createCoreWorkflow(
         data: inputData.data,
         schemaType,
       }, {} as any) as any;
+      console.info(`[core:${docType}] write:done`, { filePath: res.filePath });
       return { filePath: res.filePath } as any;
     },
   }) as any;
@@ -82,12 +99,14 @@ export function createCoreWorkflow(
     inputSchema: z.object({ filePath: z.string() }),
     outputSchema: z.object({ success: z.boolean() }),
     execute: async ({ inputData }) => {
+      console.info(`[core:${docType}] state:update:start`, { filePath: inputData.filePath });
       await updateStateTool.execute!({
         phase: 'core',
         action: 'markCompleted',
         itemKey: docType,
         filePath: inputData.filePath,
       }, {} as any) as any;
+      console.info(`[core:${docType}] state:update:done`);
       return { success: true } as any;
     },
   }) as any;

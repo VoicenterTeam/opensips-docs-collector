@@ -20,7 +20,9 @@ type FetchHtmlOutput = z.infer<typeof FetchHtmlOutputSchema>;
  * @returns {Promise<FetchHtmlOutput>} HTML payload for the workflow pipeline.
  */
 async function executeFetchHtml(context: FetchHtmlInput): Promise<FetchHtmlOutput> {
+  console.info('[tool:fetch-html] start', { url: context.url });
   const html = await fetcherService.fetchText(context.url);
+  console.info('[tool:fetch-html] done', { htmlLength: html.length });
   return { html };
 }
 

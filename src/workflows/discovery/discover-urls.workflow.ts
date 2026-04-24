@@ -62,7 +62,9 @@ function parseToolResult<TOutput>(
 async function executeBuildUrlStep(
   { inputData }: StepContext<BuildUrlInput>,
 ): Promise<BuildUrlOutput> {
+  console.info('[discovery] build-url:start', { version: inputData.version });
   const versionDash = inputData.version.replace('.', '-');
+  console.info('[discovery] build-url:done', { versionDash });
   return {
     url: `https://www.opensips.org/Documentation/Modules-${versionDash}`,
   };
@@ -76,11 +78,14 @@ async function executeBuildUrlStep(
 async function executeFetchStep(
   { inputData }: StepContext<FetchInput>,
 ): Promise<FetchOutput> {
+  console.info('[discovery] fetch:start', { url: inputData.url });
   const result = await fetchHtmlTool.execute?.({ url: inputData.url }, {});
   if (!result) {
     throw new Error('fetchHtmlTool returned no result');
   }
-  return parseToolResult(FetchOutputSchema, result, 'fetchHtmlTool result invalid');
+  const parsed = parseToolResult(FetchOutputSchema, result, 'fetchHtmlTool result invalid');
+  console.info('[discovery] fetch:done', { htmlLength: parsed.html.length });
+  return parsed;
 }
 
 /**
@@ -91,11 +96,14 @@ async function executeFetchStep(
 async function executeParseStep(
   { inputData }: StepContext<ParseInput>,
 ): Promise<ParseOutput> {
+  console.info('[discovery] parse:start', { htmlLength: inputData.html.length });
   const result = await parseModuleListTool.execute?.({ html: inputData.html }, {});
   if (!result) {
     throw new Error('parseModuleListTool returned no result');
   }
-  return parseToolResult(ParseOutputSchema, result, 'parseModuleListTool result invalid');
+  const parsed = parseToolResult(ParseOutputSchema, result, 'parseModuleListTool result invalid');
+  console.info('[discovery] parse:done', { modulesCount: parsed.modules.length });
+  return parsed;
 }
 
 /**
@@ -106,6 +114,7 @@ async function executeParseStep(
 async function executeUpdateStateStep(
   { inputData }: StepContext<UpdateStateInput>,
 ): Promise<UpdateStateOutput> {
+  console.info('[discovery] state:update:start', { modulesCount: inputData.modules.length });
   const result = {
     totalModules: inputData.modules.length,
     totalCoreDocs: 12,
@@ -123,6 +132,7 @@ async function executeUpdateStateStep(
     throw new Error('updateStateTool returned no result');
   }
 
+  console.info('[discovery] state:update:done');
   return parseToolResult(UpdateStateOutputSchema, updateResult, 'updateStateTool result invalid');
 }
 
