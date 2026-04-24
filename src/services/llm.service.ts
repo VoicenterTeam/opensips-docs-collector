@@ -41,8 +41,8 @@ const MAX_CEREBRAS_PROMPT_LENGTH = 100_000;
  */
 const DEFAULT_MODEL_CHAIN: ModelConfig[] = [
   { provider: 'cerebras', model: 'zai-glm-4.7', label: 'cerebras-glm', timeoutMs: 90_000 },
-  { provider: 'google', model: 'gemini-3-flash-preview', label: 'google-flash', timeoutMs: 120_000 },
-  { provider: 'google', model: 'gemini-2.5-flash-lite-preview-09-2025', label: 'google-flash-lite', timeoutMs: 90_000 },
+  { provider: 'google', model: 'gemini-3.1-pro-preview', label: 'google-flash', timeoutMs: 120_000 },
+  { provider: 'google', model: 'gemini-3.1-flash-lite-preview', label: 'google-flash-lite', timeoutMs: 90_000 },
 ];
 
 export class LLMProvider {
