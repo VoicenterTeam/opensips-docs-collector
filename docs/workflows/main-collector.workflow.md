@@ -58,12 +58,14 @@ z.object({
 
 ## Steps
 1. **Initialize**: Load or create state file.
-2. **Discovery**: Call `discover-urls` workflow.
-3. **Core Extraction**: Call all `extract-core-*` workflows in parallel.
-4. **Module Extraction**: 
-   - Get list of pending modules.
-   - Batch them (e.g., 5 at a time).
-   - Call `extract-module` for each batch.
-5. **Guide Extraction**: Call `extract-guide-*` workflows.
-6. **Enhancement**: Call `enhance-relationships` workflow.
-7. **Consolidation**: Call `consolidate-mcp` workflow.
+2. **Reconcile with disk** (skipped on `--fresh`): any core / guide / module whose processed JSON already exists under `data/processed/{version}/{category}/` is marked `completed` in state. See `reconcileStateWithDisk()` in `src/index.ts`.
+3. **Pre-flight status** (skipped on `--fresh`): print the rich per-phase summary so the operator can see which items will be skipped vs. (re)run.
+4. **Discovery**: Call `discover-urls` workflow.
+5. **Core Extraction**: Call all `extract-core-*` workflows in parallel. Items with `status === 'completed'` are skipped; pending / in_progress / failed are (re)run.
+6. **Module Extraction**:
+   - Iterate every module in state.
+   - Skip modules with `status === 'completed'`.
+   - For each remaining module call `extract-module-orchestrator`. Batched sections (parameters, functions) resume from cached batches in state; non-batched sections are re-extracted.
+7. **Guide Extraction**: Call `extract-guide-*` workflows; same skip rule as core.
+8. **Enhancement**: Call `enhance-relationships` workflow.
+9. **Consolidation**: Call `consolidate-mcp` workflow.

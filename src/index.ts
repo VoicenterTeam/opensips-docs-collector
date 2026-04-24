@@ -7,6 +7,7 @@ import chalk from 'chalk';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { fileService, llmProvider, stateService } from './services/index.js';
+import type { PhaseSummary } from './services/state.service.js';
 import { APP_CONFIG } from './config/app.config.js';
 import { discoverUrlsWorkflow } from './workflows/discovery/discover-urls.workflow.js';
 import { extractModuleWorkflow } from './workflows/modules/extract-module.workflow.js';
@@ -125,6 +126,105 @@ function buildCoreUrl(docType: string, version: string): string {
 }
 
 /**
+ * @description Maps core docType keys to the on-disk filename used by `writeJsonTool`
+ * in [src/workflows/core/core-workflows.ts]. Kept here because the CLI, not the workflows,
+ * is responsible for "skip if already written to disk" decisions.
+ */
+const CORE_FILENAME_BY_DOCTYPE: Record<string, string> = {
+  core_variable: 'variables',
+  core_function: 'functions',
+  core_parameter: 'parameters',
+  operator: 'operators',
+  statement: 'statements',
+  route_type: 'routes',
+  flag: 'flags',
+  transformation: 'transformations',
+  async_statement: 'async',
+  mi_command: 'mi-commands',
+  event: 'events',
+  statistic: 'statistics',
+};
+
+/**
+ * @description Maps guide docType keys to the on-disk filename used by the guide workflows.
+ */
+const GUIDE_FILENAME_BY_DOCTYPE: Record<string, string> = {
+  installation_guide: 'installation',
+  configuration_guide: 'configuration',
+  syntax_guide: 'syntax',
+};
+
+/**
+ * @description Checks whether a processed output file exists on disk.
+ * @param {string} version - OpenSIPS version (MAJOR.MINOR).
+ * @param {'modules' | 'core' | 'guides'} category - Output category subfolder.
+ * @param {string} filename - File basename (without extension).
+ * @returns {Promise<{ exists: boolean; filePath: string }>} Resolution + absolute path.
+ */
+async function outputFileExists(
+  version: string,
+  category: 'modules' | 'core' | 'guides',
+  filename: string,
+): Promise<{ exists: boolean; filePath: string }> {
+  const filePath = path.join(APP_CONFIG.outputDir, version, category, `${filename}.json`);
+  try {
+    await fs.access(filePath);
+    return { exists: true, filePath };
+  } catch {
+    return { exists: false, filePath };
+  }
+}
+
+/**
+ * @description Reconciles state with files already on disk: any non-completed core/guide/module
+ * item whose processed JSON already exists is marked completed. Prevents re-pulling documentation
+ * when the state file drifted (e.g. got reset) but the output files still exist.
+ * Runs sequentially (no races against concurrent state saves).
+ * @param {string} version - OpenSIPS version (MAJOR.MINOR).
+ * @returns {Promise<number>} Number of items self-healed.
+ */
+async function reconcileStateWithDisk(version: string): Promise<number> {
+  let healed = 0;
+
+  const coreDocTypes = Object.keys(CORE_FILENAME_BY_DOCTYPE);
+  for (const docType of coreDocTypes) {
+    if (stateService.isItemCompleted('core', docType)) continue;
+    const filename = CORE_FILENAME_BY_DOCTYPE[docType];
+    const { exists, filePath } = await outputFileExists(version, 'core', filename);
+    if (exists) {
+      console.info(`[core:${docType}] reconcile: file on disk, marking completed`);
+      await stateService.markItemCompleted('core', docType, filePath);
+      healed += 1;
+    }
+  }
+
+  const guideDocTypes = Object.keys(GUIDE_FILENAME_BY_DOCTYPE);
+  for (const docType of guideDocTypes) {
+    if (stateService.isItemCompleted('guides', docType)) continue;
+    const filename = GUIDE_FILENAME_BY_DOCTYPE[docType];
+    const { exists, filePath } = await outputFileExists(version, 'guides', filename);
+    if (exists) {
+      console.info(`[guides:${docType}] reconcile: file on disk, marking completed`);
+      await stateService.markItemCompleted('guides', docType, filePath);
+      healed += 1;
+    }
+  }
+
+  const moduleNames = Object.keys(stateService.getState().phases.modules.items);
+  for (const moduleName of moduleNames) {
+    if (stateService.isItemCompleted('modules', moduleName)) continue;
+    const { exists, filePath } = await outputFileExists(version, 'modules', moduleName);
+    if (exists) {
+      console.info(`[module:${moduleName}] reconcile: file on disk, marking completed`);
+      await stateService.markItemCompleted('modules', moduleName, filePath);
+      healed += 1;
+    }
+  }
+
+  return healed;
+}
+
+/**
  * @description Builds a guide documentation URL based on guide type.
  * @param {string} docType - Guide doc type key.
  * @param {string} version - OpenSIPS version (MAJOR.MINOR).
@@ -147,6 +247,67 @@ function buildGuideUrl(docType: string, version: string): string {
 }
 
 /**
+ * @description Formats a phase summary line with counts and a truncated notCompleted preview.
+ * @param {string} label - Display label (e.g., "Modules").
+ * @param {PhaseSummary} summary - Phase counts from getStatusSummary().
+ * @returns {string[]} Two lines: the counts line and (if anything is non-completed) a preview line.
+ */
+function formatPhaseLines(label: string, summary: PhaseSummary): string[] {
+  const counts =
+    `${chalk.green(`${summary.completed} completed`)} / ` +
+    `${chalk.red(`${summary.failed} failed`)} / ` +
+    `${chalk.yellow(`${summary.inProgress} in_progress`)} / ` +
+    `${chalk.gray(`${summary.pending} pending`)}`;
+  const lines = [`  ${label.padEnd(10)} ${counts}  (${summary.total} total)`];
+
+  if (summary.notCompleted.length > 0) {
+    const preview = summary.notCompleted.slice(0, 10).join(', ');
+    const tail =
+      summary.notCompleted.length > 10
+        ? ` ... (${summary.notCompleted.length - 10} more)`
+        : '';
+    lines.push(chalk.dim(`             → will (re)run: ${preview}${tail}`));
+  }
+
+  return lines;
+}
+
+/**
+ * @description Prints a rich version status summary using the state service snapshot.
+ * Used both by the `status` CLI command and as a pre-flight in `collect`.
+ * @param {string} version - OpenSIPS version string (for the header only).
+ * @returns {void} Writes to stdout.
+ */
+function printVersionStatus(version: string): void {
+  const s = stateService.getStatusSummary();
+
+  console.log(chalk.bold(`\nStatus for OpenSIPS ${version}`));
+  console.log(`  Overall:   ${s.overall}`);
+  console.log(`  Discovery: ${s.discovery}\n`);
+
+  for (const line of formatPhaseLines('Modules:', s.modules)) console.log(line);
+  for (const line of formatPhaseLines('Core:', s.core)) console.log(line);
+  for (const line of formatPhaseLines('Guides:', s.guides)) console.log(line);
+
+  if (s.stuckSections.length > 0) {
+    console.log(chalk.yellow('\n  Stuck sections inside in-progress modules:'));
+    for (const stuck of s.stuckSections) {
+      const err = stuck.error ? ` — ${JSON.stringify(stuck.error)}` : '';
+      console.log(`    - ${stuck.module}.${stuck.section}: ${stuck.status}${err}`);
+    }
+  }
+
+  if (s.recentErrors.length > 0) {
+    console.log(chalk.yellow('\n  Recent Errors:'));
+    for (const entry of s.recentErrors) {
+      console.log(`    - [${entry.phase}] ${entry.item}: ${entry.error}`);
+    }
+  }
+
+  console.log('');
+}
+
+/**
  * @description Handles the main collection flow, from discovery to consolidation.
  * Think of it as the marathon runner of the CLI: slow, steady, and allergic to shortcuts.
  * @param {CollectOptions} options - CLI options for the collection run.
@@ -159,7 +320,19 @@ async function handleCollect(options: CollectOptions): Promise<void> {
     assertValidVersion(options.version);
     applyCliOverrides(options);
     await stateService.init(options.version);
-    
+
+    // Pre-flight: show what will be skipped vs. (re)run. Skipped on --fresh
+    // because in that case the existing state is ignored.
+    if (!options.fresh) {
+      spinner.stop();
+      const healed = await reconcileStateWithDisk(options.version);
+      if (healed > 0) {
+        console.info(`[reconcile] self-healed ${healed} item(s) from disk`);
+      }
+      printVersionStatus(options.version);
+      spinner.start();
+    }
+
     // 1. Discovery
     spinner.text = 'Running Discovery Phase...';
     const state = stateService.getState();
@@ -190,6 +363,7 @@ async function handleCollect(options: CollectOptions): Promise<void> {
     ];
 
     const coreRuns = coreEntries.map(async ({ workflow, docType }) => {
+      // Skip only 'completed' — pending/in_progress/failed are (re)run.
       if (!options.fresh && stateService.isItemCompleted('core', docType)) {
         console.info(`[core:${docType}] skipped (already completed)`);
         return null;
@@ -214,8 +388,13 @@ async function handleCollect(options: CollectOptions): Promise<void> {
     spinner.start('Extracting Modules...');
     const modules = getModuleEntries(state.phases.modules.items);
     for (const [name, item] of modules) {
-      if (item.status === 'completed' && !options.fresh) continue;
-      
+      // Skip only 'completed' — pending/in_progress/failed are (re)run.
+      // The orchestrator resumes batched sections from cached batches.
+      if (item.status === 'completed' && !options.fresh) {
+        console.info(`[module:${name}] skipped (already completed)`);
+        continue;
+      }
+
       spinner.text = `Extracting module: ${name}`;
       // We'd look up the URL from the discovery result
       const modRun = await extractModuleWorkflow.createRun();
@@ -235,7 +414,9 @@ async function handleCollect(options: CollectOptions): Promise<void> {
     ];
 
     const guideRuns = guideEntries.map(async ({ workflow, docType }) => {
+      // Skip only 'completed' — pending/in_progress/failed are (re)run.
       if (!options.fresh && stateService.isItemCompleted('guides', docType)) {
+        console.info(`[guides:${docType}] skipped (already completed)`);
         return null;
       }
 
@@ -268,21 +449,8 @@ async function handleCollect(options: CollectOptions): Promise<void> {
 async function handleStatus(options: StatusOptions): Promise<void> {
   assertValidVersion(options.version);
   await stateService.init(options.version);
-  const state = stateService.getState();
-  
-  console.log(chalk.bold(`\nStatus for OpenSIPS ${options.version}`));
-  console.log(`Overall: ${state.status}`);
-  console.log(`Discovery: ${state.phases.discovery.status}`);
-  console.log(`Modules: ${state.phases.modules.completed}/${state.phases.modules.total}`);
-  console.log(`Core: ${Object.keys(state.phases.core.items).length}`);
-  console.log(`Guides: ${Object.keys(state.phases.guides.items).length}`);
-
-  if (state.errors.length > 0) {
-    console.log(chalk.yellow('\nRecent Errors:'));
-    state.errors.slice(-5).forEach((entry) => {
-      console.log(`- [${entry.phase}] ${entry.item}: ${entry.error}`);
-    });
-  }
+  await reconcileStateWithDisk(options.version);
+  printVersionStatus(options.version);
 }
 
 /**

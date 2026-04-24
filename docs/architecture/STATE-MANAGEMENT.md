@@ -90,9 +90,11 @@ interface ItemStatus {
 ### Recovery Logic
 When the application starts:
 1. `StateService` reads the file.
-2. It calculates the "Todo List" by filtering items where `status !== 'completed'`.
-3. It resets `in_progress` items to `pending` (assuming previous run crashed).
+2. The CLI runs `reconcileStateWithDisk(version)` (unless `--fresh`): every non-completed core / guide / module whose processed JSON already exists under `data/processed/{version}/{category}/` is marked `completed` with its `filePath`. This keeps state in sync with disk after drifts (e.g. the state file was reset but output files remain).
+3. It calculates the "Todo List" by filtering items where `status !== 'completed'`. `in_progress` and `failed` items are both (re)run; for modules, the orchestrator's section/batch-level resume further skips already-cached batches.
 4. Workflows only process items in the Todo List.
+
+Filename mappings used by reconciliation (docType → on-disk basename) live in `src/index.ts` as `CORE_FILENAME_BY_DOCTYPE` and `GUIDE_FILENAME_BY_DOCTYPE` — they must stay in sync with the `filename` argument passed to `createCoreWorkflow` / `createGuideWorkflow`.
 
 ## Concurrency Safety
 - The state file is written synchronously after each item completion.

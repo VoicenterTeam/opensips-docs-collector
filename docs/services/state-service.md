@@ -36,6 +36,9 @@ Responsible for tracking the progress of the collection run.
 - `resetFailedItems(): Promise<void>`
   - Resets failed module/core/guide items back to pending.
 
+- `getStatusSummary(): StatusSummary`
+  - Returns a structured snapshot used by the CLI for the pre-flight summary and the `status` command. Per-phase counts (`completed` / `failed` / `inProgress` / `pending`), plus the list of not-completed item keys, stuck section entries (failed or in_progress sections inside any module), and the last 5 recent errors. See `StatusSummary` / `PhaseSummary` / `StuckSection` types in `src/services/state.service.ts`.
+
 ## Persistence
 - Writes to `data/state/{version}-state.json`.
 - Writes are atomic/serialized to prevent corruption.

@@ -759,4 +759,110 @@ export class StateService {
 
     await this.save();
   }
+
+  /**
+   * @description Produces a structured per-phase status snapshot used by the
+   * CLI to print a pre-flight summary and by the `status` command.
+   * @returns {StatusSummary} Counts per status, names of not-completed items, and stuck sections.
+   * @throws {Error} If called before initialization.
+   */
+  getStatusSummary(): StatusSummary {
+    if (!this.state) throw new Error('StateService not initialized');
+    const state = this.state;
+
+    const countPhase = (
+      items: Record<string, { status: string }>,
+    ): PhaseSummary => {
+      const summary: PhaseSummary = {
+        total: 0,
+        completed: 0,
+        inProgress: 0,
+        failed: 0,
+        pending: 0,
+        notCompleted: [],
+      };
+      for (const [key, item] of Object.entries(items)) {
+        summary.total += 1;
+        if (item.status === 'completed') {
+          summary.completed += 1;
+        } else if (item.status === 'in_progress') {
+          summary.inProgress += 1;
+          summary.notCompleted.push(key);
+        } else if (item.status === 'failed') {
+          summary.failed += 1;
+          summary.notCompleted.push(key);
+        } else {
+          summary.pending += 1;
+          summary.notCompleted.push(key);
+        }
+      }
+      return summary;
+    };
+
+    const stuckSections: StuckSection[] = [];
+    for (const [moduleName, moduleItem] of Object.entries(state.phases.modules.items)) {
+      if (!moduleItem.sections) continue;
+      for (const [sectionName, section] of Object.entries(moduleItem.sections)) {
+        if (section.status === 'failed' || section.status === 'in_progress') {
+          stuckSections.push({
+            module: moduleName,
+            section: sectionName,
+            status: section.status,
+            error: section.error,
+          });
+        }
+      }
+    }
+
+    return {
+      version: state.version,
+      overall: state.status,
+      discovery: state.phases.discovery.status,
+      modules: countPhase(state.phases.modules.items),
+      core: countPhase(state.phases.core.items),
+      guides: countPhase(state.phases.guides.items),
+      stuckSections,
+      recentErrors: state.errors.slice(-5).map((entry) => ({
+        phase: entry.phase,
+        item: entry.item,
+        error: entry.error,
+      })),
+    };
+  }
 }
+
+/**
+ * @description Per-phase counts plus the list of items that still need (re-)processing.
+ */
+export type PhaseSummary = {
+  total: number;
+  completed: number;
+  inProgress: number;
+  failed: number;
+  pending: number;
+  notCompleted: string[];
+};
+
+/**
+ * @description A module section that is stuck in failed or in_progress state.
+ */
+export type StuckSection = {
+  module: string;
+  section: string;
+  status: string;
+  error?: string;
+};
+
+/**
+ * @description Full snapshot returned by StateService.getStatusSummary().
+ */
+export type StatusSummary = {
+  version: string;
+  overall: string;
+  discovery: string;
+  modules: PhaseSummary;
+  core: PhaseSummary;
+  guides: PhaseSummary;
+  stuckSections: StuckSection[];
+  recentErrors: Array<{ phase: string; item: string; error: string }>;
+};
