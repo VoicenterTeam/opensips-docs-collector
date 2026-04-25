@@ -10,7 +10,7 @@ Controlled by environment variables:
 - `CEREBRAS_API_KEY` / `GOOGLE_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`
 - `LLM_REQUEST_TIMEOUT_MS`: Global fallback timeout for LLM calls (default: 120000 ms)
 - `LLM_CEREBRAS_MODEL`: Override the Cerebras model (default: zai-glm-4.7)
-- `LLM_GOOGLE_MODEL`: Override the Google model (default: gemini-3-flash-preview)
+- `LLM_GOOGLE_MODEL`: Override the Google model (default: gemini-3.1-pro-preview)
 - `LLM_OPENAI_MODEL`: Override the OpenAI model (default: gpt-4o)
 - `LLM_ANTHROPIC_MODEL`: Override the Anthropic model (default: claude-haiku-4-5-20251001)
 - `LLM_PROMPT_PREVIEW_CHARS`: Head/tail chars logged for prompt preview (default: 400)
@@ -32,9 +32,9 @@ Each model in the chain has its own timeout. On failure, the next model is attem
 
 | Order | Provider | Model | Label | Timeout |
 |-------|----------|-------|-------|---------|
-| 1 | Cerebras | zai-glm-4.7 | cerebras-glm | 60s |
-| 2 | Google | gemini-3-flash-preview | google-flash | 120s |
-| 3 | Google | gemini-2.5-flash-lite-preview | google-flash-lite | 90s |
+| 1 | Cerebras | zai-glm-4.7 | cerebras-glm | 90s |
+| 2 | Google | gemini-3.1-pro-preview | google-flash | 120s |
+| 3 | Google | gemini-3.1-flash-lite-preview | google-flash-lite | 90s |
 
 Only models with configured API keys are included in the chain.
 

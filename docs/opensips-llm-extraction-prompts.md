@@ -10,7 +10,7 @@ Placeholder notes:
  - Legacy references to `{html_content}` in examples are treated as `{content_markdown}` at runtime.
 
 **LLM Configuration:**
-- Model: Gemini 2.5 Flash (simple docs) / Gemini 2.5 Pro (complex docs like modules)
+- Failover chain: Cerebras `zai-glm-4.7` (primary) → Google `gemini-3.1-pro-preview` → Google `gemini-3.1-flash-lite-preview`
 - Temperature: 0.0 (maximum precision)
 - Response Mode: Structured output with JSON schema
 - Max Tokens: As needed per document
@@ -19,7 +19,7 @@ Placeholder notes:
 
 ## 1. MODULE DOCUMENTATION EXTRACTION
 
-**Complexity:** HIGH - Use Gemini 2.5 Pro  
+**Complexity:** HIGH - Use Gemini 3.1 Pro  
 **Schema Reference:** Section 3.2 in requirements document
 
 ### System Prompt
@@ -188,7 +188,7 @@ Output a valid JSON object following the ModuleDocument schema. Ensure:
 
 ## 2. CORE VARIABLES EXTRACTION
 
-**Complexity:** MEDIUM - Use Gemini 2.5 Flash  
+**Complexity:** MEDIUM - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.3 in requirements document
 
 ### System Prompt
@@ -324,7 +324,7 @@ Output a complete JSON object with all variables. Variables are typically organi
 
 ## 3. CORE FUNCTIONS EXTRACTION
 
-**Complexity:** MEDIUM - Use Gemini 2.5 Flash  
+**Complexity:** MEDIUM - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.4 in requirements document
 
 ### System Prompt
@@ -415,7 +415,7 @@ Output a complete JSON object with the functions array populated.
 
 ## 4. CORE PARAMETERS EXTRACTION
 
-**Complexity:** LOW - Use Gemini 2.5 Flash  
+**Complexity:** LOW - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.5 in requirements document
 
 ### System Prompt
@@ -492,7 +492,7 @@ Output a complete JSON object with all parameters.
 
 ## 5. OPERATORS EXTRACTION
 
-**Complexity:** LOW - Use Gemini 2.5 Flash  
+**Complexity:** LOW - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.6 in requirements document
 
 ### System Prompt
@@ -566,7 +566,7 @@ Output a complete JSON object with all operators and operator_categories.
 
 ## 6. STATEMENTS EXTRACTION
 
-**Complexity:** LOW - Use Gemini 2.5 Flash  
+**Complexity:** LOW - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.7 in requirements document
 
 ### System Prompt
@@ -647,7 +647,7 @@ Output a complete JSON object with all statements.
 
 ## 7. ROUTE TYPES EXTRACTION
 
-**Complexity:** LOW - Use Gemini 2.5 Flash  
+**Complexity:** LOW - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.8 in requirements document
 
 ### System Prompt
@@ -730,7 +730,7 @@ Output a complete JSON object with all route types.
 
 ## 8. FLAGS EXTRACTION
 
-**Complexity:** LOW - Use Gemini 2.5 Flash  
+**Complexity:** LOW - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.9 in requirements document
 
 ### System Prompt
@@ -804,7 +804,7 @@ Output a complete JSON object with all flag types.
 
 ## 9. TRANSFORMATIONS EXTRACTION
 
-**Complexity:** MEDIUM - Use Gemini 2.5 Flash  
+**Complexity:** MEDIUM - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.10 in requirements document
 
 ### System Prompt
@@ -888,7 +888,7 @@ Output a complete JSON object with all transformations.
 
 ## 10. MI COMMANDS EXTRACTION
 
-**Complexity:** MEDIUM - Use Gemini 2.5 Flash  
+**Complexity:** MEDIUM - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.11 in requirements document
 
 ### System Prompt
@@ -970,7 +970,7 @@ Output a complete JSON object with all MI commands.
 
 ## 11. EVENTS EXTRACTION
 
-**Complexity:** MEDIUM - Use Gemini 2.5 Flash  
+**Complexity:** MEDIUM - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.12 in requirements document
 
 ### System Prompt
@@ -1046,7 +1046,7 @@ Output a complete JSON object with all events.
 
 ## 12. STATISTICS EXTRACTION
 
-**Complexity:** LOW - Use Gemini 2.5 Flash  
+**Complexity:** LOW - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.13 in requirements document
 
 ### System Prompt
@@ -1118,7 +1118,7 @@ Output a complete JSON object with all statistics.
 
 ## 13. INSTALLATION GUIDE EXTRACTION
 
-**Complexity:** LOW - Use Gemini 2.5 Flash  
+**Complexity:** LOW - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.14 in requirements document
 
 ### System Prompt
@@ -1189,7 +1189,7 @@ Output a complete JSON object following the InstallationGuide schema.
 
 ## 14. CONFIGURATION GUIDE EXTRACTION
 
-**Complexity:** LOW - Use Gemini 2.5 Flash  
+**Complexity:** LOW - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Section 3.15 in requirements document
 
 ### System Prompt
@@ -1255,7 +1255,7 @@ Output a complete JSON object following the ConfigurationGuide schema.
 
 ## 15. SYNTAX GUIDE EXTRACTION
 
-**Complexity:** LOW - Use Gemini 2.5 Flash  
+**Complexity:** LOW - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** GuideDocument (syntax_guide)
 
 ### System Prompt
@@ -1297,7 +1297,7 @@ Output a complete JSON object following the GuideDocument schema.
 
 ## 16. ASYNC STATEMENTS EXTRACTION
 
-**Complexity:** MEDIUM - Use Gemini 2.5 Flash  
+**Complexity:** MEDIUM - Use Gemini 3.1 Flash-Lite  
 **Schema Reference:** Similar to Statements (3.7)
 
 ### System Prompt
@@ -1371,7 +1371,7 @@ Output a complete JSON object with all async patterns.
 
 ## 17. FUNCTION INDEX EXTRACTION
 
-**Complexity:** LOW - Use Gemini 2.5 Flash  
+**Complexity:** LOW - Use Gemini 3.1 Flash-Lite  
 **Special Case:** This creates a cross-reference index
 
 ### System Prompt
@@ -1475,7 +1475,7 @@ user_prompt = prompt_template['user'].format(
 
 ```python
 llm_config = {
-    'model': 'gemini-2.5-pro' if doc_type == 'module' else 'gemini-2.5-flash',
+    'model': 'gemini-3.1-pro-preview' if doc_type == 'module' else 'gemini-3.1-flash-lite-preview',
     'temperature': 0.0,
     'response_mime_type': 'application/json',
     'response_schema': get_schema_for_type(doc_type)
@@ -1582,7 +1582,7 @@ if gaps:
 
 ## APPENDIX: JSON SCHEMA REFERENCES
 
-For use with Gemini's structured output mode, create JSON schemas for each document type based on the requirements document. Example:
+For use with Gemini 3.1's structured output mode, create JSON schemas for each document type based on the requirements document. Example:
 
 ```python
 MODULE_SCHEMA = {

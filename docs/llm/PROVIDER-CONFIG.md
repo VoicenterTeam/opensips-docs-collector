@@ -10,7 +10,7 @@ We use the **Vercel AI SDK** (`ai`, `@ai-sdk/google`, `@ai-sdk/openai`, `@ai-sdk
 - **Pros**: Blazing fast inference (~1000 tok/s), 131K context window, structured output support.
 
 ### Google (Gemini)
-- **Models**: `gemini-3-flash-preview`, `gemini-2.5-flash-lite-preview`.
+- **Models**: `gemini-3.1-pro-preview`, `gemini-3.1-flash-lite-preview`.
 - **Config**: `GOOGLE_API_KEY`.
 - **Pros**: Large context window (2M tokens), good fallback for complex pages.
 
@@ -33,9 +33,9 @@ The default failover chain prioritizes speed. Each model has its own timeout:
 
 | Order | Provider | Model | Timeout |
 |-------|----------|-------|---------|
-| 1 | Cerebras | zai-glm-4.7 | 60s |
-| 2 | Google | gemini-3-flash-preview | 120s |
-| 3 | Google | gemini-2.5-flash-lite-preview | 90s |
+| 1 | Cerebras | zai-glm-4.7 | 90s |
+| 2 | Google | gemini-3.1-pro-preview | 120s |
+| 3 | Google | gemini-3.1-flash-lite-preview | 90s |
 
 Only models with configured API keys are included. Worst-case time: ~4.5 min (vs previous 90 min).
 
@@ -50,7 +50,7 @@ Prompt sizing configuration (to maximize content without overflow):
 
 Model override configuration:
 - `LLM_CEREBRAS_MODEL` (default: zai-glm-4.7)
-- `LLM_GOOGLE_MODEL` (default: gemini-3-flash-preview)
+- `LLM_GOOGLE_MODEL` (default: gemini-3.1-pro-preview)
 - `LLM_OPENAI_MODEL` (default: gpt-4o)
 - `LLM_ANTHROPIC_MODEL` (default: claude-haiku-4-5-20251001)
 

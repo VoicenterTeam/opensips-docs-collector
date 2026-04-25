@@ -147,7 +147,7 @@ export class LLMProvider {
       case 'google': {
         const google = createGoogleGenerativeAI({ apiKey: process.env.GOOGLE_API_KEY });
         this.provider = google;
-        this.modelName = modelOverride ?? process.env.LLM_GOOGLE_MODEL ?? 'gemini-3-pro-preview';
+        this.modelName = modelOverride ?? process.env.LLM_GOOGLE_MODEL ?? 'gemini-3.1-pro-preview';
         console.info('[llm] provider:ready', { provider: 'google', model: this.modelName });
         break;
       }

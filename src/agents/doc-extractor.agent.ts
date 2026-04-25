@@ -8,7 +8,7 @@ export const docExtractorAgent = new Agent({
   id: 'doc-extractor',
   name: 'OpenSIPS Documentation Extractor',
   instructions: BASE_SYSTEM_PROMPT,
-  model: 'google/gemini-3-pro-preview',
+  model: 'google/gemini-3.1-pro-preview',
 });
 
 /**

@@ -984,7 +984,7 @@ Example: https://opensips.org/docs/modules/3.6.x/dialog
 1. For each URL, fetch HTML content
 2. Determine document type from URL
 3. Select appropriate extraction prompt and schema
-4. Use LLM (Gemini 2.5 Flash/Pro) for extraction
+4. Use LLM (Cerebras `zai-glm-4.7` primary, Gemini 3.1 Pro / Flash-Lite fallback) for extraction
 5. Validate against JSON schema
 6. Store extracted data
 
@@ -1004,8 +1004,8 @@ Example: https://opensips.org/docs/modules/3.6.x/dialog
 ## 6. LLM EXTRACTION NOTES
 
 ### 6.1 Extraction Strategy
-- Use Gemini 2.5 Flash for simple documents (guides, lists)
-- Use Gemini 2.5 Pro for complex documents (modules, functions)
+- Primary: Cerebras `zai-glm-4.7` (fast ~1000 tok/s) for all document types
+- Fallback: Gemini 3.1 Pro for complex documents (modules, functions); Gemini 3.1 Flash-Lite for simple documents (guides, lists)
 - Temperature: 0.0 for maximum precision
 - Use structured output mode with JSON schemas
 
