@@ -28,5 +28,6 @@ desktop.ini
 .vscode/
 .idea/
 
-# Claude Code (per-user permissions; shared config can be committed if added)
+# Claude Code (per-user permissions and local paths)
 .claude/settings.local.json
+.claude/settings.json

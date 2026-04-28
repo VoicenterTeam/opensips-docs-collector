@@ -11,12 +11,14 @@
   "scripts": {
     "build": "tsc",
     "b2b_entities:3.6": "node dist/index.js collect-module -v 3.6 -m b2b_entities",
+    "collect:4.0": "node dist/index.js collect -v 4.0",
     "collect:3.6": "node dist/index.js collect -v 3.6",
+    "collect:3.5": "node dist/index.js collect -v 3.5",
     "collect:3.4": "node dist/index.js collect -v 3.4",
     "test": "jest"
   },
   "keywords": [],
-  "author": "",
+  "author": "Shlomi Gutman <shlomi@voicenter.com>",
   "license": "ISC",
   "devDependencies": {
     "@types/jest": "^30.0.0",
